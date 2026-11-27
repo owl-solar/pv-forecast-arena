@@ -28,6 +28,9 @@ T = {
     ),
     "hours": "Hours",
     "hours_help": "clean drops hours flagged bad",
+    "table_note": "★ selected by the rule · config = file name in configs/experiments/",
+    "horizon_axis": "horizon, hours ahead",
+    "skill_dayahead_axis": "skill vs day-ahead",
     "rule": "Selection rule: if the skill interval includes 0, the simpler model wins.",
     "tabs": [
         "About",
@@ -125,6 +128,163 @@ SOURCES = (
 )
 
 
+# Readable names for the experiment ids (configs/experiments/<id>.yaml). Oracle runs use observed
+# (reanalysis) weather, diagnostic runs use measured irradiance: neither is a real forecast.
+MODEL_LABELS = {
+    "baseline_persistence": "Persistence",
+    "baseline_smart_persistence": "Smart persistence",
+    "diagnostic_measured_poa_raw": "Measured irradiance, raw [diagnostic]",
+    "diagnostic_measured_poa_static": "Measured irradiance, static calibration [diagnostic]",
+    "oracle_physics_raw_erbs_perez": "Physics, raw [oracle weather]",
+    "oracle_physics_static_erbs_perez": "Physics, static calibration [oracle weather]",
+    "oracle_physics_rollfc30_erbs_perez": "Physics, rolling 30 d calibration [oracle weather]",
+    "oracle_hybrid_lgbm_residual": "Hybrid, residual [oracle weather]",
+    "physics_raw_erbs_isotropic": "Physics, raw (Erbs, isotropic)",
+    "physics_raw_erbs_haydavies": "Physics, raw (Erbs, Hay-Davies)",
+    "physics_raw_erbs_perez": "Physics, raw (Erbs, Perez)",
+    "physics_raw_gfsdirect_perez": "Physics, raw (GFS direct, Perez)",
+    "physics_static_erbs_isotropic": "Physics, static calibration (Erbs, isotropic)",
+    "physics_static_erbs_perez": "Physics, static calibration (Erbs, Perez)",
+    "physics_static_gfsdirect_perez": "Physics, static calibration (GFS direct, Perez)",
+    "physics_rollfc14_erbs_perez": "Physics, 14 d calibration on forecast",
+    "physics_rollfc30_erbs_perez": "Physics, 30 d calibration on forecast",
+    "physics_rollpoa14_erbs_perez": "Physics, 14 d calibration on measured irradiance",
+    "physics_rollpoa30_erbs_perez": "Physics, 30 d calibration on measured irradiance",
+    "ml_lgbm_ac": "LightGBM on power",
+    "ml_xgb_ac": "XGBoost on power",
+    "ml_lgbm_csi": "LightGBM on clear-sky index",
+    "hybrid_lgbm_feature": "Hybrid: physics as a LightGBM feature",
+    "hybrid_lgbm_residual": "Hybrid: physics + LightGBM on residual",
+    "hybrid_lgbm_residual_doy": "Hybrid: residual + day of year",
+    "hybrid_lgbm_residual_nopast": "Hybrid: residual, no past measurements",
+    "hybrid_lgbm_csi": "Hybrid: LightGBM on clear-sky index",
+    "hybrid_expanding": "Hybrid, expanding training window",
+    "hybrid_train_once": "Hybrid, trained once",
+    "hybrid_win2": "Hybrid, 2-month window",
+    "hybrid_win3": "Hybrid, 3-month window",
+    "hybrid_win4": "Hybrid, 4-month window",
+    "hybrid_win6": "Hybrid, 6-month window",
+    "intraday_persistence": "Persistence (last hour)",
+    "intraday_smartpers_1h": "Smart persistence, 1 h window",
+    "intraday_smartpers_3h": "Smart persistence, 3 h window",
+    "intraday_physics_lead1": "Physics, fresher weather forecast",
+    "intraday_physics_nowcast": "Physics + measurement correction",
+    "intraday_lgbm_nonwp": "LightGBM, measurements only",
+    "intraday_lgbm_residual": "LightGBM on residual, one model",
+    "intraday_lgbm_residual_nowcast": "LightGBM on corrected residual, one model",
+    "intraday_lgbm_csi": "LightGBM on clear-sky index, intraday",
+    "intraday_lgbm_perh": "LightGBM on residual, one per horizon",
+    "intraday_lgbm_perh_nowcast": "LightGBM on corrected residual, per horizon",
+    "quantile_empirical": "Physics + empirical quantiles",
+    "quantile_lgbm_residual": "LightGBM quantiles on residual",
+    "quantile_lgbm_residual_conformal": "LightGBM quantiles, recalibrated",
+    "dl_lstm": "LSTM",
+    "dl_tft_quantile": "Transformer (TFT), median",
+    "LightGBM": "LightGBM quantiles",
+    "TFT": "Transformer (TFT) quantiles",
+}
+
+# Picked by the selection rule at their stage.
+SELECTED = (
+    "physics_static_erbs_perez",
+    "hybrid_lgbm_residual",
+    "intraday_lgbm_perh",
+    "quantile_lgbm_residual",
+)
+
+SCENARIO_LABELS = {
+    "symmetric": "Symmetric (1:1)",
+    "shortfall_dear": "Shortfall costs twice as much (2:1)",
+    "surplus_dear": "Surplus costs twice as much (1:2)",
+}
+
+# Shares of AC capacity (or of hours) shown as percent: column -> (header, decimals).
+PERCENT_COLUMNS = {
+    "nrmse": ("nRMSE", 1),
+    "nmae": ("nMAE", 1),
+    "mbe": ("MBE", 1),
+    "nrmse_median": ("nRMSE of median", 1),
+    "mbe_median": ("MBE of median", 1),
+    "dayahead_nrmse": ("Day-ahead nRMSE", 1),
+    "pinball": ("Pinball", 2),
+    "coverage": ("Hours covered", 0),
+    "coverage_80": ("80% band covers", 0),
+    "width_80": ("80% band width", 1),
+    "coverage_90": ("90% band covers", 0),
+    "width_90": ("90% band width", 1),
+}
+
+# Skill columns with their bootstrap interval: (value, low, high, header).
+SKILL_COLUMNS = (
+    ("skill", "skill_lo", "skill_hi", "Skill"),
+    ("skill_phys", "skill_phys_lo", "skill_phys_hi", "Skill vs physics"),
+    ("skill_smart", "skill_smart_lo", "skill_smart_hi", "Skill vs smart persistence"),
+    ("skill_hybrid", "skill_hybrid_lo", "skill_hybrid_hi", "Skill vs hybrid"),
+    ("skill_dayahead", "skill_dayahead_lo", "skill_dayahead_hi", "Skill vs day-ahead"),
+    ("skill_pinball", "skill_pinball_lo", "skill_pinball_hi", "Pinball skill"),
+    ("saving_vs_mean (point hybrid)", "saving_lo", "saving_hi", "Saving vs point hybrid"),
+)
+
+HIDDEN_COLUMNS = (
+    "variant",
+    "oracle",
+    "diagnostic",
+    "scenario",
+    "c_short",
+    "c_surplus",
+    "ref_nrmse",
+    "ref_pinball",
+    "phys_nrmse",
+)
+
+PLAIN_COLUMNS = {"n_hours": "Hours", "lead_h": "Horizon, h", "scope": "Scope", "strategy": "Bid"}
+
+
+def label(name: str) -> str:
+    text = MODEL_LABELS.get(name, name)
+    return f"{text} ★" if name in SELECTED else text
+
+
+def pretty(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """Readable copy of a result table and its column formats; numbers stay numeric."""
+    out, config, ids = {}, {}, {}
+    skills = {value: (lo, hi, header) for value, lo, hi, header in SKILL_COLUMNS}
+    bounds = {column for _, lo, hi, _ in SKILL_COLUMNS for column in (lo, hi)}
+    for column in df.columns:
+        if column in HIDDEN_COLUMNS or column in bounds:
+            continue
+        if column in ("name", "model", "against"):
+            header = "Compared with" if column == "against" else "Model"
+            out[header] = df[column].map(label)
+            ids["compared config" if column == "against" else "config"] = df[column]
+        elif column in PERCENT_COLUMNS:
+            header, decimals = PERCENT_COLUMNS[column]
+            out[header] = df[column] * 100
+            config[header] = st.column_config.NumberColumn(format=f"%.{decimals}f%%")
+        elif column in skills:
+            lo, hi, header = skills[column]
+            out[header] = df[column] * 100
+            config[header] = st.column_config.NumberColumn(format="%+.1f%%")
+            out[f"{header}, 90% interval"] = [
+                f"[{a:+.1%}; {b:+.1%}]" if pd.notna(a) else "" for a, b in zip(df[lo], df[hi])
+            ]
+        elif column == "cost_per_kwh":
+            out["Cost per kWh"] = df[column]
+            config["Cost per kWh"] = st.column_config.NumberColumn(format="%.3f")
+        elif column == "q_star":
+            out["q*"] = df[column] * 100
+            config["q*"] = st.column_config.NumberColumn(format="%.0f%%")
+        else:
+            out[PLAIN_COLUMNS.get(column, column)] = df[column]
+    return pd.DataFrame({**out, **ids}), config
+
+
+def show_table(df: pd.DataFrame) -> None:
+    view, config = pretty(df)
+    st.dataframe(view, column_config=config, hide_index=True, width="stretch")
+    st.caption(T["table_note"])
+
+
 @st.cache_data
 def table(name: str) -> pd.DataFrame | None:
     path = RESULTS / f"{name}.csv"
@@ -216,10 +376,11 @@ def day_view() -> None:
         st.info(T["bad_hours"].format(n=bad))
 
 
-def skill_bars(df: pd.DataFrame, label: str, lo: str, hi: str, value: str) -> None:
-    df = df.copy()
-    fig = px.bar(df, x=label, y=value, error_y=df[hi] - df[value], error_y_minus=df[value] - df[lo])
-    fig.update_layout(yaxis_title=T["skill_axis"], xaxis_title="")
+def skill_bars(df: pd.DataFrame, name: str, lo: str, hi: str, value: str) -> None:
+    df = df.assign(model=df[name].map(label))
+    errors = {"error_y": df[hi] - df[value], "error_y_minus": df[value] - df[lo]}
+    fig = px.bar(df, x="model", y=value, **errors)
+    fig.update_layout(yaxis_title=T["skill_axis"], xaxis_title="", yaxis_tickformat="+.0%")
     st.plotly_chart(fig, width="stretch")
 
 
@@ -259,7 +420,7 @@ with tabs[2]:
         df = df.sort_values("nrmse")
         st.subheader(T["dayahead_title"])
         cols = ["name", "n_hours", "nrmse", "nmae", "mbe", "skill", "skill_lo", "skill_hi"]
-        st.dataframe(df[cols], hide_index=True, width="stretch")
+        show_table(df[cols])
         skill_bars(df.head(12), "name", "skill_lo", "skill_hi", "skill")
     c1, c2 = st.columns(2)
     with c1:
@@ -284,13 +445,25 @@ with tabs[3]:
             )
             if n in all_names
         ]
-        shown = st.multiselect(T["models_pick"], all_names, default, key="nrmse_models")
-        fig = px.line(df[df["name"].isin(shown)], x="lead_h", y="nrmse", color="name", markers=True)
+        shown = st.multiselect(
+            T["models_pick"], all_names, default, format_func=label, key="nrmse_models"
+        )
+        df = df.assign(model=df["name"].map(label))
+        axes = {"lead_h": T["horizon_axis"], "nrmse": "nRMSE", "model": ""}
+        axes["skill_dayahead"] = T["skill_dayahead_axis"]
+        sub = df[df["name"].isin(shown)]
+        fig = px.line(sub, x="lead_h", y="nrmse", color="model", markers=True, labels=axes)
+        fig.update_layout(yaxis_tickformat=".0%")
         st.plotly_chart(fig, width="stretch")
-        names = st.multiselect(T["skill_pick"], all_names, ["intraday_lgbm_perh"])
+        names = st.multiselect(
+            T["skill_pick"], all_names, ["intraday_lgbm_perh"], format_func=label
+        )
         sub = df[df["name"].isin(names)]
         if len(sub):
-            fig = px.line(sub, x="lead_h", y="skill_dayahead", color="name", markers=True)
+            fig = px.line(
+                sub, x="lead_h", y="skill_dayahead", color="model", markers=True, labels=axes
+            )
+            fig.update_layout(yaxis_tickformat="+.0%")
             st.plotly_chart(fig, width="stretch")
     c1, c2 = st.columns(2)
     with c1:
@@ -302,14 +475,16 @@ with tabs[4]:
     cmp_ = table("stage6_comparison")
     if cmp_ is not None:
         st.subheader(T["quantile_title"])
-        st.dataframe(cmp_[cmp_["variant"] == variant], hide_index=True, width="stretch")
+        show_table(cmp_[cmp_["variant"] == variant])
     cost = table("stage6_cost")
     if cost is not None:
         st.subheader(T["cost_title"])
         st.caption(T["cost_caption"])
-        scenario = st.selectbox(T["scenario"], cost["scenario"].unique())
+        scenario = st.selectbox(
+            T["scenario"], cost["scenario"].unique(), format_func=SCENARIO_LABELS.get
+        )
         sub = cost[(cost["scenario"] == scenario) & (cost["variant"] == variant)]
-        st.dataframe(sub.drop(columns=["scenario", "variant"]), hide_index=True, width="stretch")
+        show_table(sub)
     c1, c2 = st.columns(2)
     with c1:
         figure("stage6_calibration", T["calibration"])
@@ -320,10 +495,10 @@ with tabs[5]:
     df = table("stage7_comparison")
     if df is not None:
         st.subheader(T["dl_title"])
-        st.dataframe(df[df["variant"] == variant], hide_index=True, width="stretch")
+        show_table(df[df["variant"] == variant])
     pairs = table("stage7_pairs")
     if pairs is not None:
-        st.dataframe(pairs[pairs["variant"] == variant], hide_index=True, width="stretch")
+        show_table(pairs[pairs["variant"] == variant])
     c1, c2 = st.columns(2)
     with c1:
         figure("stage7_month")
@@ -334,7 +509,7 @@ with tabs[6]:
     st.warning(T["holdout_warn"])
     df = table("holdout_comparison")
     if df is not None:
-        st.dataframe(df[df["variant"] == variant], hide_index=True, width="stretch")
+        show_table(df[df["variant"] == variant])
     for name, key in (
         ("holdout_frozen_intraday", "intraday"),
         ("holdout_frozen_quantiles", "quantiles"),
@@ -342,7 +517,7 @@ with tabs[6]:
         extra = table(name)
         if extra is not None:
             st.subheader(T[key])
-            st.dataframe(extra[extra["variant"] == variant], hide_index=True, width="stretch")
+            show_table(extra[extra["variant"] == variant])
     c1, c2 = st.columns(2)
     with c1:
         figure("holdout_monthly", T["holdout_month"])
