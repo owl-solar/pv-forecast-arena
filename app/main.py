@@ -1,4 +1,5 @@
-"""Streamlit viewer of the benchmark results. Reads results/*.csv and figures only; computes nothing.
+"""Streamlit viewer of the benchmark results. Reads results/*.csv and figures only; the only numbers
+computed here are the daily errors of the day picked in "Forecast vs actual".
 
 English and Russian interface (sidebar). Table columns and the plots drawn in the pipeline scripts
 stay in English.
@@ -6,16 +7,19 @@ stay in English.
 Run: streamlit run app/main.py
 """
 
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
 FIGURES = RESULTS / "figures"
 DIAGRAMS = ROOT / "docs" / "img"
+AC_CAPACITY_KW = 708  # configs/base.yaml: site.ac_capacity_kw
 
 st.set_page_config(page_title="PV Forecast Arena", layout="wide")
 
@@ -32,6 +36,7 @@ TEXT = {
         "rule": "Selection rule: if the skill interval includes 0, the simpler model wins.",
         "tabs": [
             "About",
+            "Forecast vs actual",
             "Day-ahead",
             "Intraday",
             "Quantiles & cost",
@@ -60,6 +65,31 @@ under identical, leak-free conditions on one real plant (23 months of data).
    over-forecast in Nov-Dec 2025.
         """,
         "diagrams": "How it works",
+        "day_title": "Day-ahead forecast against the measured power",
+        "day_intro": (
+            "Forecasts issued at 10:00 local time on the previous day, development test period "
+            "June-December 2024. The day shown first is the one with the median hybrid error, "
+            "not the best one."
+        ),
+        "day_pick": "Day",
+        "day_axis": "local time (end of hour)",
+        "power_axis": "AC power, kW",
+        "actual": "Measured",
+        "physics": "Physics",
+        "hybrid": "Hybrid (physics + ML)",
+        "median": "Quantile median (P50)",
+        "band": "P10-P90 band",
+        "err_physics": "Physics: mean error",
+        "err_hybrid": "Hybrid: mean error",
+        "err_help": "mean absolute error on daytime hours, % of AC capacity",
+        "inside": "Measured inside P10-P90",
+        "inside_value": "{inside} of {total} h",
+        "band_note": (
+            "The band is nominally 80%, but over the whole development period it contained the "
+            "measured power in only 63% of daytime hours. P50 comes from a separate quantile "
+            "model, so it differs from the hybrid line."
+        ),
+        "bad_hours": "{n} daytime hours of this day are flagged bad (e.g. outage or stuck meter).",
         "dayahead_title": "Models vs smart persistence (development)",
         "monthly": "error by month",
         "sky": "error by sky condition",
@@ -104,6 +134,7 @@ under identical, leak-free conditions on one real plant (23 months of data).
         "rule": "Правило отбора: если интервал skill включает 0, выигрывает более простая модель.",
         "tabs": [
             "О проекте",
+            "Прогноз и факт",
             "Day-ahead",
             "Intraday",
             "Квантили и стоимость",
@@ -131,6 +162,31 @@ under identical, leak-free conditions on one real plant (23 months of data).
    модели завышают прогноз в ноябре-декабре 2025.
         """,
         "diagrams": "Как это устроено",
+        "day_title": "Прогноз на сутки вперёд против измеренной мощности",
+        "day_intro": (
+            "Прогнозы выпущены в 10:00 местного времени накануне, тестовый период разработки "
+            "июнь-декабрь 2024. Первым показан день с медианной ошибкой гибрида, а не самый "
+            "удачный."
+        ),
+        "day_pick": "День",
+        "day_axis": "местное время (конец часа)",
+        "power_axis": "AC-мощность, кВт",
+        "actual": "Факт",
+        "physics": "Физика",
+        "hybrid": "Гибрид (физика + ML)",
+        "median": "Медиана квантилей (P50)",
+        "band": "Полоса P10-P90",
+        "err_physics": "Физика: средняя ошибка",
+        "err_hybrid": "Гибрид: средняя ошибка",
+        "err_help": "средняя абсолютная ошибка по дневным часам, % AC-мощности",
+        "inside": "Факт внутри P10-P90",
+        "inside_value": "{inside} из {total} ч",
+        "band_note": (
+            "Номинально полоса 80%-я, но за весь период разработки факт попадал в неё только в 63% "
+            "дневных часов. P50 даёт отдельная квантильная модель, поэтому она не совпадает с "
+            "линией гибрида."
+        ),
+        "bad_hours": "Дневных часов с пометкой «плохие» (простой, зависший счётчик и т. п.): {n}.",
         "dayahead_title": "Модели против smart persistence (разработка)",
         "monthly": "ошибка по месяцам",
         "sky": "ошибка по типу неба",
@@ -195,6 +251,79 @@ def diagram(name: str) -> None:
         st.image(str(path))
 
 
+@st.cache_data
+def day_forecasts() -> tuple[pd.DataFrame, str] | None:
+    """Hourly development forecasts and the day with the median hybrid error."""
+    data = table("dev_forecasts")
+    if data is None:
+        return None
+    data = data.copy()
+    local = pd.to_datetime(data["time_utc"], utc=True).dt.tz_convert("America/Los_Angeles")
+    data["local_time"] = local.dt.tz_localize(None)
+    scored = data[(data["is_daytime"] == 1) & data["actual_kw"].notna()]
+    error = (scored["hybrid_kw"] - scored["actual_kw"]).abs().groupby(scored["local_day"]).mean()
+    return data, error.sort_values().index[len(error) // 2]
+
+
+def day_chart(day: pd.DataFrame) -> go.Figure:
+    x = day["local_time"]
+    fig = go.Figure()
+    edge = {"mode": "lines", "line": {"width": 0}, "hoverinfo": "skip"}
+    fig.add_scatter(x=x, y=day["p90_kw"], showlegend=False, **edge)
+    fig.add_scatter(
+        x=x,
+        y=day["p10_kw"],
+        name=T["band"],
+        fill="tonexty",
+        fillcolor="rgba(47,126,216,0.2)",
+        **edge,
+    )
+    for column, name, line in (
+        ("p50_kw", "median", {"color": "#2f7ed8", "width": 1, "dash": "dot"}),
+        ("physics_kw", "physics", {"color": "#f2a516", "width": 2}),
+        ("hybrid_kw", "hybrid", {"color": "#2f7ed8", "width": 2}),
+        ("actual_kw", "actual", {"color": "#e45756", "width": 3}),
+    ):
+        fig.add_scatter(x=x, y=day[column], name=T[name], mode="lines", line=line)
+    fig.update_layout(
+        xaxis_title=T["day_axis"],
+        yaxis_title=T["power_axis"],
+        hovermode="x unified",
+        legend={"orientation": "h", "y": 1.12},
+    )
+    return fig
+
+
+def day_view() -> None:
+    loaded = day_forecasts()
+    if loaded is None:
+        return
+    data, typical = loaded
+    st.subheader(T["day_title"])
+    st.caption(T["day_intro"])
+    picked = st.date_input(
+        T["day_pick"],
+        value=date.fromisoformat(typical),
+        min_value=date.fromisoformat(data["local_day"].min()),
+        max_value=date.fromisoformat(data["local_day"].max()),
+        key="day",
+    )
+    day = data[data["local_day"] == picked.isoformat()]
+    st.plotly_chart(day_chart(day), width="stretch")
+
+    scored = day[(day["is_daytime"] == 1) & day["actual_kw"].notna()]
+    inside = scored["actual_kw"].between(scored["p10_kw"], scored["p90_kw"])
+    columns = st.columns(3)
+    for column, name in zip(columns, ("physics", "hybrid")):
+        error = (scored[f"{name}_kw"] - scored["actual_kw"]).abs().mean() / AC_CAPACITY_KW
+        column.metric(T[f"err_{name}"], f"{error:.1%}", help=T["err_help"])
+    columns[2].metric(T["inside"], T["inside_value"].format(inside=inside.sum(), total=len(scored)))
+    st.caption(T["band_note"])
+    bad = int(((day["flag_bad"] == 1) & (day["is_daytime"] == 1)).sum())
+    if bad:
+        st.info(T["bad_hours"].format(n=bad))
+
+
 def skill_bars(df: pd.DataFrame, label: str, lo: str, hi: str, value: str) -> None:
     df = df.copy()
     fig = px.bar(df, x=label, y=value, error_y=df[hi] - df[value], error_y_minus=df[value] - df[lo])
@@ -223,6 +352,9 @@ with tabs[0]:
         diagram(name)
 
 with tabs[1]:
+    day_view()
+
+with tabs[2]:
     parts = [t for t in (table("stage2_comparison"), table("stage3_comparison")) if t is not None]
     if parts:
         df = pd.concat(parts, ignore_index=True)
@@ -240,7 +372,7 @@ with tabs[1]:
         figure("stage3_sky", T["sky"])
     figure("stage4_window_curve", T["window"])
 
-with tabs[2]:
+with tabs[3]:
     df = table("stage5_comparison")
     if df is not None:
         df = df[(df["variant"] == variant) & (df["scope"] == "fullday")]
@@ -270,7 +402,7 @@ with tabs[2]:
     with c2:
         figure("stage5_hour")
 
-with tabs[3]:
+with tabs[4]:
     cmp_ = table("stage6_comparison")
     if cmp_ is not None:
         st.subheader(T["quantile_title"])
@@ -288,7 +420,7 @@ with tabs[3]:
     with c2:
         figure("stage6_fan")
 
-with tabs[4]:
+with tabs[5]:
     df = table("stage7_comparison")
     if df is not None:
         st.subheader(T["dl_title"])
@@ -302,7 +434,7 @@ with tabs[4]:
     with c2:
         figure("stage7_calibration")
 
-with tabs[5]:
+with tabs[6]:
     st.warning(T["holdout_warn"])
     df = table("holdout_comparison")
     if df is not None:
@@ -321,5 +453,5 @@ with tabs[5]:
     with c2:
         figure("holdout_sky")
 
-with tabs[6]:
+with tabs[7]:
     st.markdown(T["caveats"])

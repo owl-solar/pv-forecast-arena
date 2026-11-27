@@ -204,14 +204,14 @@ These are expectations drawn from the error breakdown above, **not tested result
 | Machine learning | LightGBM, XGBoost, scikit-learn |
 | Deep learning | darts, PyTorch (CPU), PyTorch Lightning |
 | Evaluation | own walk-forward splitter, day-block bootstrap, pinball / imbalance cost, matplotlib |
-| Engineering | YAML experiments, experiment registry in CSV, pytest (150 tests incl. leakage tests), ruff, git |
+| Engineering | YAML experiments, experiment registry in CSV, pytest (156 tests incl. leakage tests), ruff, GitHub Actions, git |
 | Reporting | Streamlit, Plotly |
 
 LightGBM settings: 15 leaves, at least 50 samples per leaf, learning rate 0.03, feature and bagging fraction 0.8, number of trees set by early stopping on the last 30 days of the training window (with a gap), then refit on all of it.
 
 ## 11. Run it yourself
 
-**Viewer** (reads the result tables only, computes nothing):
+**Viewer** (reads the result tables only). The "Forecast vs actual" tab shows any day of the June–December 2024 development tests: measured power, physics, hybrid and the P10–P90 band.
 
 ```bash
 pip install -e ".[app]"
@@ -241,6 +241,8 @@ python scripts/build_dataset.py --config configs/base.yaml
 python scripts/run_experiment.py --config configs/experiments/hybrid_lgbm_residual.yaml
 python scripts/run_intraday.py --config configs/experiments/intraday_lgbm_perh.yaml
 python scripts/run_quantiles.py --config configs/experiments/quantile_lgbm_residual.yaml
+# hourly 2024 forecasts for the viewer (also needs the physics_static_erbs_perez run)
+python scripts/export_forecasts.py
 pytest
 ```
 
@@ -250,7 +252,7 @@ pytest
 app/            Streamlit results viewer
 configs/        base config + one YAML per experiment (configs/experiments/)
 results/        comparison tables (stage*.csv, holdout*.csv), experiment registry, figures
-scripts/        download, run_experiment / run_intraday / run_quantiles, compare_* reports
+scripts/        download, run_experiment / run_intraday / run_quantiles, compare_* reports, export_forecasts
 src/pv_forecast_arena/
     data/       PVDAQ + Open-Meteo loaders, cleaning, flags
     features.py allow-list of features; the only path to past measurements and lead-1 forecasts
