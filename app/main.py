@@ -1,9 +1,6 @@
 """Streamlit viewer of the benchmark results. Reads results/*.csv and figures only; the only numbers
 computed here are the daily errors of the day picked in "Forecast vs actual".
 
-English and Russian interface (sidebar). Table columns and the plots drawn in the pipeline scripts
-stay in English.
-
 Run: streamlit run app/main.py
 """
 
@@ -23,28 +20,26 @@ AC_CAPACITY_KW = 708  # configs/base.yaml: site.ac_capacity_kw
 
 st.set_page_config(page_title="PV Forecast Arena", layout="wide")
 
-TEXT = {
-    "en": {
-        "language": "Language",
-        "caption": (
-            "PVDAQ 2107 (Arbuckle, CA) + archived GFS forecasts. All metrics are normalised by AC "
-            "capacity and computed on daytime hours. Development: data from 2024-02, tests June-December "
-            "2024; the 2025 hold-out is not independent any more."
-        ),
-        "hours": "Hours",
-        "hours_help": "clean drops hours flagged bad",
-        "rule": "Selection rule: if the skill interval includes 0, the simpler model wins.",
-        "tabs": [
-            "About",
-            "Forecast vs actual",
-            "Day-ahead",
-            "Intraday",
-            "Quantiles & cost",
-            "Deep learning",
-            "Hold-out 2025",
-            "Caveats",
-        ],
-        "about": """
+T = {
+    "caption": (
+        "PVDAQ 2107 (Arbuckle, CA) + archived GFS forecasts. All metrics are normalised by AC "
+        "capacity and computed on daytime hours. Development: data from 2024-02, tests June-December "
+        "2024; the 2025 hold-out is not independent any more."
+    ),
+    "hours": "Hours",
+    "hours_help": "clean drops hours flagged bad",
+    "rule": "Selection rule: if the skill interval includes 0, the simpler model wins.",
+    "tabs": [
+        "About",
+        "Forecast vs actual",
+        "Day-ahead",
+        "Intraday",
+        "Quantiles & cost",
+        "Deep learning",
+        "Hold-out 2025",
+        "Caveats",
+    ],
+    "about": """
 **Question.** How well can the output of a solar plant be forecast for tomorrow (issued 10:00 on the
 previous day) and 1-6 hours ahead, and which method is worth using? Very different methods are run
 under identical, leak-free conditions on one real plant (23 months of data).
@@ -63,55 +58,55 @@ under identical, leak-free conditions on one real plant (23 months of data).
    scenario analysis), but the bands are too narrow (nominal 80% covers 63%).
 6. **The plant drifted at the end of 2025** (output per unit of sunlight -8..13%): all models
    over-forecast in Nov-Dec 2025.
-        """,
-        "diagrams": "How it works",
-        "day_title": "Day-ahead forecast against the measured power",
-        "day_intro": (
-            "Forecasts issued at 10:00 local time on the previous day, development test period "
-            "June-December 2024. The day shown first is the one with the median hybrid error, "
-            "not the best one."
-        ),
-        "day_pick": "Day",
-        "day_axis": "local time (end of hour)",
-        "power_axis": "AC power, kW",
-        "actual": "Measured",
-        "physics": "Physics",
-        "hybrid": "Hybrid (physics + ML)",
-        "median": "Quantile median (P50)",
-        "band": "P10-P90 band",
-        "err_physics": "Physics: mean error",
-        "err_hybrid": "Hybrid: mean error",
-        "err_help": "mean absolute error on daytime hours, % of AC capacity",
-        "inside": "Measured inside P10-P90",
-        "inside_value": "{inside} of {total} h",
-        "band_note": (
-            "The band is nominally 80%, but over the whole development period it contained the "
-            "measured power in only 63% of daytime hours. P50 comes from a separate quantile "
-            "model, so it differs from the hybrid line."
-        ),
-        "bad_hours": "{n} daytime hours of this day are flagged bad (e.g. outage or stuck meter).",
-        "dayahead_title": "Models vs smart persistence (development)",
-        "monthly": "error by month",
-        "sky": "error by sky condition",
-        "window": "training-window length",
-        "skill_axis": "skill, 90% day-block bootstrap interval",
-        "nrmse_title": "nRMSE by horizon (full day, development)",
-        "models_pick": "Models (plain persistence, nRMSE 0.3-0.56, is off by default: it flattens the rest)",
-        "skill_pick": "Skill against the day-ahead hybrid",
-        "quantile_title": "Quantile forecasts (development)",
-        "cost_title": "Imbalance cost of a bid",
-        "cost_caption": "Prices are scenario parameters, not market data. q* = c_surplus / (c_short + c_surplus).",
-        "scenario": "Scenario",
-        "calibration": "calibration: the bands under-cover",
-        "dl_title": "LSTM / TFT vs the hybrid (development)",
-        "holdout_warn": (
-            "The 2025 hold-out was used once for the frozen finalists. It is a report, not a basis "
-            "for further decisions."
-        ),
-        "intraday": "Intraday",
-        "quantiles": "Quantiles",
-        "holdout_month": "error by month: the end of 2025 stands out",
-        "caveats": """
+    """,
+    "diagrams": "How it works",
+    "day_title": "Day-ahead forecast against the measured power",
+    "day_intro": (
+        "Forecasts issued at 10:00 local time on the previous day, development test period "
+        "June-December 2024. The day shown first is the one with the median hybrid error, "
+        "not the best one."
+    ),
+    "day_pick": "Day",
+    "day_axis": "local time (end of hour)",
+    "power_axis": "AC power, kW",
+    "actual": "Measured",
+    "physics": "Physics",
+    "hybrid": "Hybrid (physics + ML)",
+    "median": "Quantile median (P50)",
+    "band": "P10-P90 band",
+    "err_physics": "Physics: mean error",
+    "err_hybrid": "Hybrid: mean error",
+    "err_help": "mean absolute error on daytime hours, % of AC capacity",
+    "inside": "Measured inside P10-P90",
+    "inside_value": "{inside} of {total} h",
+    "band_note": (
+        "The band is nominally 80%, but over the whole development period it contained the "
+        "measured power in only 63% of daytime hours. P50 comes from a separate quantile "
+        "model, so it differs from the hybrid line."
+    ),
+    "bad_hours": "{n} daytime hours of this day are flagged bad (e.g. outage or stuck meter).",
+    "dayahead_title": "Models vs smart persistence (development)",
+    "monthly": "error by month",
+    "sky": "error by sky condition",
+    "window": "training-window length",
+    "skill_axis": "skill, 90% day-block bootstrap interval",
+    "nrmse_title": "nRMSE by horizon (full day, development)",
+    "models_pick": "Models (plain persistence, nRMSE 0.3-0.56, is off by default: it flattens the rest)",
+    "skill_pick": "Skill against the day-ahead hybrid",
+    "quantile_title": "Quantile forecasts (development)",
+    "cost_title": "Imbalance cost of a bid",
+    "cost_caption": "Prices are scenario parameters, not market data. q* = c_surplus / (c_short + c_surplus).",
+    "scenario": "Scenario",
+    "calibration": "calibration: the bands under-cover",
+    "dl_title": "LSTM / TFT vs the hybrid (development)",
+    "holdout_warn": (
+        "The 2025 hold-out was used once for the frozen finalists. It is a report, not a basis "
+        "for further decisions."
+    ),
+    "intraday": "Intraday",
+    "quantiles": "Quantiles",
+    "holdout_month": "error by month: the end of 2025 stands out",
+    "caveats": """
 - **Station drift at the end of 2025.** Output per unit of measured POA fell ~8-13% year over
   year (performance ratio down); every model has a positive bias (MBE) in Nov-Dec 2025. Soiling,
   degradation, sensor drift or unmodelled losses cannot be told apart from the data.
@@ -120,105 +115,7 @@ under identical, leak-free conditions on one real plant (23 months of data).
 - **Hyper-parameters are fixed**, not tuned, to avoid overfitting the development period.
 - **Imbalance prices are scenarios**, not market data.
 - **One station, 11 months of development data**: conclusions about deep learning are specific to it.
-        """,
-    },
-    "ru": {
-        "language": "Язык",
-        "caption": (
-            "PVDAQ 2107 (Arbuckle, Калифорния) + архивные прогнозы GFS. Все метрики нормированы на "
-            "установленную AC-мощность и считаются по дневным часам. Разработка: данные с 2024-02, "
-            "тесты июнь-декабрь 2024; hold-out 2025 больше не независим."
-        ),
-        "hours": "Часы",
-        "hours_help": "clean — без часов, помеченных как плохие",
-        "rule": "Правило отбора: если интервал skill включает 0, выигрывает более простая модель.",
-        "tabs": [
-            "О проекте",
-            "Прогноз и факт",
-            "Day-ahead",
-            "Intraday",
-            "Квантили и стоимость",
-            "Глубокое обучение",
-            "Hold-out 2025",
-            "Ограничения",
-        ],
-        "about": """
-**Вопрос.** Насколько точно можно прогнозировать выработку солнечной станции на завтра (выпуск в
-10:00 предыдущего дня) и на 1-6 часов вперёд, и какой метод стоит применять? Очень разные методы
-запускаются в одинаковых условиях без утечки будущего на одной реальной станции (23 месяца данных).
-
-**Главные выводы**
-
-1. **Физика + ML выигрывает.** Физическая модель (pvlib), остаток которой учит LightGBM,
-   прогнозирует завтра с ошибкой 14,8% мощности на hold-out 2025: на 28% лучше smart persistence,
-   на 11% лучше одной физики.
-2. **Основная оставшаяся ошибка — во входной погоде** (около 80% квадрата ошибки), а не в модели.
-3. **На 1-6 ч решает более свежий прогноз погоды**: ошибка меньше на 28% при 1 ч и на 10% при 6 ч
-   относительно day-ahead модели.
-4. **LSTM и Transformer не обошли** гибрид на таком объёме данных.
-5. **Квантильные прогнозы экономят деньги при дорогой недопоставке** (-9% затрат на дисбаланс в
-   сценарном анализе), но полосы слишком узкие (номинальные 80% покрывают 63%).
-6. **Станция «поплыла» в конце 2025** (выработка на единицу солнечной энергии -8..13%): все
-   модели завышают прогноз в ноябре-декабре 2025.
-        """,
-        "diagrams": "Как это устроено",
-        "day_title": "Прогноз на сутки вперёд против измеренной мощности",
-        "day_intro": (
-            "Прогнозы выпущены в 10:00 местного времени накануне, тестовый период разработки "
-            "июнь-декабрь 2024. Первым показан день с медианной ошибкой гибрида, а не самый "
-            "удачный."
-        ),
-        "day_pick": "День",
-        "day_axis": "местное время (конец часа)",
-        "power_axis": "AC-мощность, кВт",
-        "actual": "Факт",
-        "physics": "Физика",
-        "hybrid": "Гибрид (физика + ML)",
-        "median": "Медиана квантилей (P50)",
-        "band": "Полоса P10-P90",
-        "err_physics": "Физика: средняя ошибка",
-        "err_hybrid": "Гибрид: средняя ошибка",
-        "err_help": "средняя абсолютная ошибка по дневным часам, % AC-мощности",
-        "inside": "Факт внутри P10-P90",
-        "inside_value": "{inside} из {total} ч",
-        "band_note": (
-            "Номинально полоса 80%-я, но за весь период разработки факт попадал в неё только в 63% "
-            "дневных часов. P50 даёт отдельная квантильная модель, поэтому она не совпадает с "
-            "линией гибрида."
-        ),
-        "bad_hours": "Дневных часов с пометкой «плохие» (простой, зависший счётчик и т. п.): {n}.",
-        "dayahead_title": "Модели против smart persistence (разработка)",
-        "monthly": "ошибка по месяцам",
-        "sky": "ошибка по типу неба",
-        "window": "длина окна обучения",
-        "skill_axis": "skill, 90% бутстреп-интервал по суткам",
-        "nrmse_title": "nRMSE по горизонту (весь день, разработка)",
-        "models_pick": "Модели (обычный persistence, nRMSE 0,3-0,56, по умолчанию выключен: сплющивает остальные)",
-        "skill_pick": "Skill против day-ahead гибрида",
-        "quantile_title": "Квантильные прогнозы (разработка)",
-        "cost_title": "Стоимость дисбаланса заявки",
-        "cost_caption": "Цены — параметры сценария, а не рыночные данные. q* = c_surplus / (c_short + c_surplus).",
-        "scenario": "Сценарий",
-        "calibration": "калибровка: полосы недопокрывают",
-        "dl_title": "LSTM / TFT против гибрида (разработка)",
-        "holdout_warn": (
-            "Hold-out 2025 использован один раз для замороженных финалистов. Это отчёт, а не "
-            "основа для дальнейших решений."
-        ),
-        "intraday": "Intraday",
-        "quantiles": "Квантили",
-        "holdout_month": "ошибка по месяцам: выделяется конец 2025",
-        "caveats": """
-- **Дрейф станции в конце 2025.** Выработка на единицу измеренного POA упала примерно на 8-13%
-  год к году (performance ratio ниже); у всех моделей положительное смещение (MBE) в ноябре-декабре
-  2025. Загрязнение, деградация, дрейф датчика или неучтённые потери по данным не различить.
-- **Квантильные полосы недопокрывают.** Номинальная 80%-я полоса квантилей LightGBM покрывает ~63%.
-- **Широкие интервалы.** Около 210 тестовых суток на разработке; интервалы — бутстреп по суткам.
-- **Гиперпараметры фиксированные**, не подбирались, чтобы не переобучиться на период разработки.
-- **Цены дисбаланса — сценарии**, а не рыночные данные.
-- **Одна станция, 11 месяцев разработки**: выводы про глубокое обучение относятся к этому объёму.
-        """,
-    },
+    """,
 }
 
 SOURCES = (
@@ -226,11 +123,6 @@ SOURCES = (
     "([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) · Plant data: "
     "[NREL PVDAQ](https://doi.org/10.25984/1846021) (CC BY 4.0)"
 )
-
-lang = st.sidebar.radio(
-    "Language / Язык", ["en", "ru"], format_func=lambda c: {"en": "English", "ru": "Русский"}[c]
-)
-T = TEXT[lang]
 
 
 @st.cache_data

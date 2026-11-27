@@ -12,10 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "app" / "main.py"
 
 
-@pytest.mark.parametrize("lang", ["en", "ru"])
-def test_app_renders_and_changes_day(lang):
+def test_app_renders_and_changes_day():
     app = AppTest.from_file(str(APP), default_timeout=60).run()
-    app.sidebar.radio[0].set_value(lang).run()
     assert not app.exception
     assert len(app.metric) == 3
 
