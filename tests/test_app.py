@@ -62,3 +62,10 @@ def test_headline_numbers_match_result_tables():
     hour = hour[hour["lead_h"].astype(str) == "1"]
     assert shown[:2] == [f"{day['nrmse'].item():.1%}", f"{hour['nrmse'].item():.1%}"]
     assert shown[2] == "-9.2%"
+
+
+def test_app_requirements_are_pinned():
+    lines = (ROOT / "app" / "requirements.txt").read_text(encoding="utf-8").split("\n")
+    lines = [line for line in lines if line]
+    assert all("==" in line.split(";")[0] for line in lines)
+    assert {line.split("==")[0] for line in lines} == {"streamlit", "plotly", "pandas"}
