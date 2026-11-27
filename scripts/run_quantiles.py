@@ -29,13 +29,14 @@ def walk_forward(frame: pd.DataFrame, cfg: dict, holdout: bool) -> tuple[pd.Data
 
 
 def run(cfg: dict, holdout: bool = False) -> list[dict]:
+    # Taken before any work: files edited or committed while the models run must not change it.
+    commit, dirty = registry.git_state()
     frame = load_dataset(cfg, holdout=holdout)
     forecast, folds = walk_forward(frame, cfg, holdout)
     ref = cfg["quantile"]["reference"]
     reference, _ = walk_forward(frame, {**cfg, "name": ref["name"], "model": ref["model"]}, holdout)
 
     run_id = registry.new_run_id(cfg["name"])
-    commit, dirty = registry.git_state()
     rows = []
     for variant in ("all", "clean"):
         rows.append(

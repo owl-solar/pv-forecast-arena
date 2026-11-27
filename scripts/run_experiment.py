@@ -36,13 +36,14 @@ def second_reference(frame: pd.DataFrame, cfg: dict, holdout: bool) -> pd.Series
 
 
 def run(cfg: dict, holdout: bool = False) -> list[dict]:
+    # Taken before any work: files edited or committed while the models run must not change it.
+    commit, dirty = registry.git_state()
     frame = load_dataset(cfg, holdout=holdout)
     forecast, folds = walk_forward(frame, cfg, holdout)
     reference = baselines.smart_persistence(frame, cfg)
     physics_ref = second_reference(frame, cfg, holdout)
 
     run_id = registry.new_run_id(cfg["name"])
-    commit, dirty = registry.git_state()
     rows = []
     for variant in evaluate.VARIANTS:
         vs_phys = evaluate.score(frame, forecast, physics_ref, cfg, variant, (reference,))

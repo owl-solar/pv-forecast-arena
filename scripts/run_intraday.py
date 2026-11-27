@@ -52,6 +52,8 @@ def dayahead_reference(frame: pd.DataFrame, cfg: dict, holdout: bool) -> pd.Seri
 
 
 def run(cfg: dict, holdout: bool = False) -> list[dict]:
+    # Taken before any work: files edited or committed while the models run must not change it.
+    commit, dirty = registry.git_state()
     frame = load_dataset(cfg, holdout=holdout)
     forecasts, folds = walk_forward(frame, cfg, holdout)
     reference = intraday_reference(frame, cfg, holdout)
@@ -59,7 +61,6 @@ def run(cfg: dict, holdout: bool = False) -> list[dict]:
     dayahead_h = {h: dayahead for h in forecasts}
 
     run_id = registry.new_run_id(cfg["name"])
-    commit, dirty = registry.git_state()
     rows = []
     meta = {
         "run_id": run_id,
