@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff", "jupyter"]
+dev = ["pytest", "ruff==0.17.4", "jupyter"]
 dl = ["darts", "torch", "pytorch-lightning"]
 app = ["streamlit", "plotly"]
 

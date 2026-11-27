@@ -1,3 +1,4 @@
+import importlib
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,7 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 @pytest.mark.parametrize("script", ["run_experiment", "run_intraday", "run_quantiles"])
 def test_git_state_is_taken_before_any_work(script, monkeypatch):
     monkeypatch.syspath_prepend(str(SCRIPTS))
-    module = pytest.importorskip(script)
+    module = importlib.import_module(script)
     calls = []
 
     class Stop(Exception):

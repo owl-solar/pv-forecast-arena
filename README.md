@@ -1,5 +1,7 @@
 # PV Forecast Arena
 
+[![CI](https://github.com/owl-solar/pv-forecast-arena/actions/workflows/ci.yml/badge.svg)](https://github.com/owl-solar/pv-forecast-arena/actions/workflows/ci.yml)
+
 **How well can we predict the output of a solar plant for tomorrow and for the next few hours, and which method is worth using?** This project answers that on one real plant by running very different methods (from "same as yesterday" to physics models, gradient boosting and neural networks) under identical, leak-free test conditions, and reporting honestly what worked and what did not.
 
 **Live results viewer:** https://pv-forecast-arena-ddg9bmsxem37hkcw29ye3w.streamlit.app/ (free hosting; it sleeps without visitors and wakes up in about half a minute).
