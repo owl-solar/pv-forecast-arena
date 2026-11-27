@@ -17,12 +17,12 @@ APP = ROOT / "app" / "main.py"
 def test_app_renders_and_changes_day():
     app = AppTest.from_file(str(APP), default_timeout=60).run()
     assert not app.exception
-    assert len(app.metric) == 3
+    assert len(app.metric) == 6
 
     app.date_input[0].set_value(datetime.date(2024, 11, 3)).run()  # 25-hour day
     assert not app.exception
     assert app.date_input[0].value == datetime.date(2024, 11, 3)
-    assert len(app.metric) == 3
+    assert len(app.metric) == 6
     assert not any("nan" in m.value for m in app.metric)
 
 
@@ -48,3 +48,17 @@ def test_every_model_in_results_has_a_readable_name():
                 names |= set(data[column].dropna())
     assert names - set(labels) == set()
     assert len(set(labels.values())) == len(labels)
+
+
+def test_headline_numbers_match_result_tables():
+    app = AppTest.from_file(str(APP), default_timeout=60).run()
+    shown = [m.value for m in app.metric][:3]
+
+    results = ROOT / "results"
+    day = pd.read_csv(results / "holdout_comparison.csv")
+    day = day[(day["name"] == "hybrid_lgbm_residual") & (day["variant"] == "all")]
+    hour = pd.read_csv(results / "holdout_frozen_intraday.csv")
+    hour = hour[(hour["scope"] == "fullday") & (hour["variant"] == "all")]
+    hour = hour[hour["lead_h"].astype(str) == "1"]
+    assert shown[:2] == [f"{day['nrmse'].item():.1%}", f"{hour['nrmse'].item():.1%}"]
+    assert shown[2] == "-9.2%"

@@ -31,6 +31,23 @@ T = {
     "table_note": "★ selected by the rule · config = file name in configs/experiments/",
     "horizon_axis": "horizon, hours ahead",
     "skill_dayahead_axis": "skill vs day-ahead",
+    "tile_dayahead": "Day-ahead error",
+    "tile_dayahead_delta": "{change} vs smart persistence",
+    "tile_dayahead_note": "Share of AC capacity (nRMSE), 2025 hold-out.",
+    "tile_intraday": "Error 1 hour ahead",
+    "tile_intraday_delta": "{change} vs day-ahead",
+    "tile_intraday_note": "Share of AC capacity (nRMSE), 2025 hold-out.",
+    "tile_cost": "Imbalance cost",
+    "tile_cost_note": (
+        "Bidding a quantile instead of the point forecast when a shortfall costs twice as much. "
+        "2024 development period, scenario prices."
+    ),
+    "tile_interval": "90% bootstrap interval of the change: {low} to {high}.",
+    "week_title": "A typical week",
+    "week_note": (
+        "{start} to {end}, 2024. Chosen by rule, not by hand: the 7-day window with the median "
+        "hybrid error. Click the legend to add the physics model."
+    ),
     "rule": "Selection rule: if the skill interval includes 0, the simpler model wins.",
     "tabs": [
         "About",
@@ -317,7 +334,9 @@ def day_forecasts() -> tuple[pd.DataFrame, str] | None:
     return data, error.sort_values().index[len(error) // 2]
 
 
-def day_chart(day: pd.DataFrame) -> go.Figure:
+def day_chart(
+    day: pd.DataFrame, skip: tuple[str, ...] = (), hidden: tuple[str, ...] = ()
+) -> go.Figure:
     x = day["local_time"]
     fig = go.Figure()
     edge = {"mode": "lines", "line": {"width": 0}, "hoverinfo": "skip"}
@@ -336,7 +355,10 @@ def day_chart(day: pd.DataFrame) -> go.Figure:
         ("hybrid_kw", "hybrid", {"color": "#6cc0cf", "width": 2}),
         ("actual_kw", "actual", {"color": "#e3a1b3", "width": 3}),
     ):
-        fig.add_scatter(x=x, y=day[column], name=T[name], mode="lines", line=line)
+        if name in skip:
+            continue
+        shown = "legendonly" if name in hidden else True
+        fig.add_scatter(x=x, y=day[column], name=T[name], mode="lines", line=line, visible=shown)
     fig.update_layout(
         xaxis_title=T["day_axis"],
         yaxis_title=T["power_axis"],
@@ -344,6 +366,74 @@ def day_chart(day: pd.DataFrame) -> go.Figure:
         legend={"orientation": "h", "y": 1.12},
     )
     return fig
+
+
+def typical_week(data: pd.DataFrame) -> pd.DataFrame:
+    """Hours of the 7 consecutive days with the median mean absolute error of the hybrid."""
+    scored = data[(data["is_daytime"] == 1) & data["actual_kw"].notna()]
+    error = (scored["hybrid_kw"] - scored["actual_kw"]).abs()
+    daily = error.groupby(scored["local_day"]).agg(["sum", "count"])
+    daily.index = pd.to_datetime(daily.index)
+    weekly = daily.asfreq("D").rolling(7).sum().dropna()
+    weekly = (weekly["sum"] / weekly["count"]).sort_values()
+    end = weekly.index[len(weekly) // 2]
+    days = pd.date_range(end=end, periods=7).strftime("%Y-%m-%d")
+    return data[data["local_day"].isin(days)]
+
+
+def pick(source: str, **filters: str) -> pd.Series:
+    """The single row of a result table matching all filters."""
+    df = table(source)
+    for column, value in filters.items():
+        df = df[df[column].astype(str) == value]
+    assert len(df) == 1, (source, filters, len(df))
+    return df.iloc[0]
+
+
+def headline() -> None:
+    """Three headline numbers, read from the result tables, and one typical week."""
+    day = pick("holdout_comparison", name="hybrid_lgbm_residual", variant="all")
+    hour = pick("holdout_frozen_intraday", scope="fullday", variant="all", lead_h="1")
+    cost = pick(
+        "stage6_cost",
+        scenario="shortfall_dear",
+        variant="all",
+        strategy="LightGBM quantiles: q*",
+    )
+    columns = st.columns(3)
+    for column, key, row, skill in (
+        (columns[0], "tile_dayahead", day, "skill"),
+        (columns[1], "tile_intraday", hour, "skill_dayahead"),
+    ):
+        interval = T["tile_interval"].format(
+            low=f"{-row[skill + '_hi']:+.0%}", high=f"{-row[skill + '_lo']:+.0%}"
+        )
+        column.metric(
+            T[key],
+            f"{row['nrmse']:.1%}",
+            T[f"{key}_delta"].format(change=f"{-row[skill]:+.0%}"),
+            delta_color="inverse",
+            help=interval,
+        )
+        column.caption(T[f"{key}_note"])
+    columns[2].metric(
+        T["tile_cost"],
+        f"{-cost['saving_vs_mean (point hybrid)']:+.1%}",
+        help=T["tile_interval"].format(
+            low=f"{-cost['saving_hi']:+.1%}", high=f"{-cost['saving_lo']:+.1%}"
+        ),
+    )
+    columns[2].caption(T["tile_cost_note"])
+
+    loaded = day_forecasts()
+    if loaded is None:
+        return
+    week = typical_week(loaded[0])
+    start, end = (pd.Timestamp(d) for d in (week["local_day"].min(), week["local_day"].max()))
+    st.subheader(T["week_title"])
+    st.caption(T["week_note"].format(start=f"{start:%d %B}", end=f"{end:%d %B}"))
+    fig = day_chart(week, skip=("median",), hidden=("physics",))
+    st.plotly_chart(fig, width="stretch", key="week")
 
 
 def day_view() -> None:
@@ -390,13 +480,13 @@ st.html(
     '<h1 class="hero">PV Forecast Arena<span>.</span></h1>'
 )
 st.caption(T["caption"])
-st.caption(SOURCES)
 variant = st.sidebar.radio(T["hours"], ["all", "clean"], help=T["hours_help"])
 st.sidebar.markdown(T["rule"])
 
 tabs = st.tabs(T["tabs"])
 
 with tabs[0]:
+    headline()
     st.markdown(T["about"])
     st.subheader(T["diagrams"])
     for name in (
@@ -526,3 +616,5 @@ with tabs[6]:
 
 with tabs[7]:
     st.markdown(T["caveats"])
+
+st.caption(SOURCES)
