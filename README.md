@@ -204,7 +204,7 @@ These are expectations drawn from the error breakdown above, **not tested result
 | Machine learning | LightGBM, XGBoost, scikit-learn |
 | Deep learning | darts, PyTorch (CPU), PyTorch Lightning |
 | Evaluation | own walk-forward splitter, day-block bootstrap, pinball / imbalance cost, matplotlib |
-| Engineering | YAML experiments, experiment registry in CSV, pytest (156 tests incl. leakage tests), ruff, GitHub Actions, git |
+| Engineering | YAML experiments, experiment registry in CSV, pytest (158 tests incl. leakage tests), ruff, GitHub Actions, git |
 | Reporting | Streamlit, Plotly |
 
 LightGBM settings: 15 leaves, at least 50 samples per leaf, learning rate 0.03, feature and bagging fraction 0.8, number of trees set by early stopping on the last 30 days of the training window (with a gap), then refit on all of it.
