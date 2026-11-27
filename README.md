@@ -163,7 +163,7 @@ LSTM and TFT (darts, CPU, fixed hyper-parameters) lose to the hybrid: skill agai
 Reported on purpose; these are results too.
 
 - **Deep learning** did not beat physics + trees.
-- **ML without physics is worse than physics alone** (−0.034): trees cannot extrapolate the plant's scale. Predicting the clear-sky index fixes this; predicting the physics residual is best but not significantly better than the clear-sky index.
+- **ML on raw power does not beat physics alone** (skill against physics −0.034 [−0.070; +0.004]): trees extrapolate the plant's scale poorly. Predicting the clear-sky index instead is clearly better (+0.059 [0.042; 0.079] over raw power); predicting the physics residual is best but not significantly better than the clear-sky index.
 - **Quantile bands under-cover.** The nominal 80% band covered 63% of hours (2024) and 57% (hold-out); the empirical band 78% and 64%. Forecasts lean upward. A post-hoc fix (shifting the quantiles by the last 30 days' error) raised coverage to 70% but worsened pinball loss and cost, so it was rejected.
 - **Rolling recalibration of physics** (30-day scale factor) was not significantly better than a static one (+0.014 [−0.007; +0.032]).
 - **Window length** and the **day-of-year** feature brought nothing measurable.
