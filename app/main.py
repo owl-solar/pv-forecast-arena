@@ -24,8 +24,8 @@ TEXT = {
         "language": "Language",
         "caption": (
             "PVDAQ 2107 (Arbuckle, CA) + archived GFS forecasts. All metrics are normalised by AC "
-            "capacity and computed on daytime hours. Development period = 2024-02 .. 2024-12 tests; "
-            "the 2025 hold-out is not independent any more."
+            "capacity and computed on daytime hours. Development: data from 2024-02, tests June-December "
+            "2024; the 2025 hold-out is not independent any more."
         ),
         "hours": "Hours",
         "hours_help": "clean drops hours flagged bad",
@@ -42,7 +42,7 @@ TEXT = {
         "about": """
 **Question.** How well can the output of a solar plant be forecast for tomorrow (issued 10:00 on the
 previous day) and 1-6 hours ahead, and which method is worth using? Very different methods are run
-under identical, leak-free conditions on one real plant (20 months).
+under identical, leak-free conditions on one real plant (23 months of data).
 
 **Main findings**
 
@@ -86,18 +86,18 @@ under identical, leak-free conditions on one real plant (20 months).
   year (performance ratio down); every model has a positive bias (MBE) in Nov-Dec 2025. Soiling,
   degradation, sensor drift or unmodelled losses cannot be told apart from the data.
 - **Quantile bands under-cover.** The nominal 80% band of the LightGBM quantiles covers ~63%.
-- **Wide intervals.** About 200 independent days; intervals are day-block bootstraps.
+- **Wide intervals.** About 210 test days in development; intervals are day-block bootstraps.
 - **Hyper-parameters are fixed**, not tuned, to avoid overfitting the development period.
 - **Imbalance prices are scenarios**, not market data.
-- **One station, 20 months**: conclusions about deep learning are specific to this data volume.
+- **One station, 11 months of development data**: conclusions about deep learning are specific to it.
         """,
     },
     "ru": {
         "language": "Язык",
         "caption": (
             "PVDAQ 2107 (Arbuckle, Калифорния) + архивные прогнозы GFS. Все метрики нормированы на "
-            "установленную AC-мощность и считаются по дневным часам. Период разработки: тесты "
-            "2024-02 .. 2024-12; hold-out 2025 больше не независим."
+            "установленную AC-мощность и считаются по дневным часам. Разработка: данные с 2024-02, "
+            "тесты июнь-декабрь 2024; hold-out 2025 больше не независим."
         ),
         "hours": "Часы",
         "hours_help": "clean — без часов, помеченных как плохие",
@@ -114,7 +114,7 @@ under identical, leak-free conditions on one real plant (20 months).
         "about": """
 **Вопрос.** Насколько точно можно прогнозировать выработку солнечной станции на завтра (выпуск в
 10:00 предыдущего дня) и на 1-6 часов вперёд, и какой метод стоит применять? Очень разные методы
-запускаются в одинаковых условиях без утечки будущего на одной реальной станции (20 месяцев).
+запускаются в одинаковых условиях без утечки будущего на одной реальной станции (23 месяца данных).
 
 **Главные выводы**
 
@@ -157,13 +157,19 @@ under identical, leak-free conditions on one real plant (20 months).
   год к году (performance ratio ниже); у всех моделей положительное смещение (MBE) в ноябре-декабре
   2025. Загрязнение, деградация, дрейф датчика или неучтённые потери по данным не различить.
 - **Квантильные полосы недопокрывают.** Номинальная 80%-я полоса квантилей LightGBM покрывает ~63%.
-- **Широкие интервалы.** Около 200 независимых суток; интервалы — бутстреп по суткам.
+- **Широкие интервалы.** Около 210 тестовых суток на разработке; интервалы — бутстреп по суткам.
 - **Гиперпараметры фиксированные**, не подбирались, чтобы не переобучиться на период разработки.
 - **Цены дисбаланса — сценарии**, а не рыночные данные.
-- **Одна станция, 20 месяцев**: выводы про глубокое обучение относятся к этому объёму данных.
+- **Одна станция, 11 месяцев разработки**: выводы про глубокое обучение относятся к этому объёму.
         """,
     },
 }
+
+SOURCES = (
+    "[Weather data by Open-Meteo.com](https://open-meteo.com/) "
+    "([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) · Plant data: "
+    "[NREL PVDAQ](https://doi.org/10.25984/1846021) (CC BY 4.0)"
+)
 
 lang = st.sidebar.radio(
     "Language / Язык", ["en", "ru"], format_func=lambda c: {"en": "English", "ru": "Русский"}[c]
@@ -198,6 +204,7 @@ def skill_bars(df: pd.DataFrame, label: str, lo: str, hi: str, value: str) -> No
 
 st.title("PV Forecast Arena")
 st.caption(T["caption"])
+st.caption(SOURCES)
 variant = st.sidebar.radio(T["hours"], ["all", "clean"], help=T["hours_help"])
 st.sidebar.markdown(T["rule"])
 

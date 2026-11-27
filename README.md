@@ -17,6 +17,7 @@
 9. [What to expect with other input data](#9-what-to-expect-with-other-input-data)
 10. [Tools and skills](#10-tools-and-skills)
 11. [Run it yourself](#11-run-it-yourself)
+12. [Data sources and licences](#12-data-sources-and-licences)
 
 ## 1. The problem in plain words
 
@@ -27,7 +28,7 @@ A solar plant produces power that depends on the sun, clouds and temperature. Gr
 
 A wrong forecast costs money: if you promise more than you deliver you pay for the shortfall, and a surplus above the promise is sold cheaply. So the useful questions are: how large is the error, can it be reduced, and can the forecast also say *how uncertain* it is?
 
-**Data.** One real plant (NREL PVDAQ system 2107, Arbuckle, California, 893 kW DC, fixed panels tilted 25° facing south), 20 months: February 2024 – December 2025. Measurements are 15-minute AC power and irradiance on the panels. Weather inputs are the **archived forecasts of the GFS weather model** (Open-Meteo "Previous Runs"): what was really published before the forecast time, not the weather that happened.
+**Data.** One real plant (NREL PVDAQ system 2107, Arbuckle, California, 893 kW DC, fixed panels tilted 25° facing south), 23 months: February 2024 – December 2025 (2024 for development, 2025 held out). Measurements are 15-minute AC power and irradiance on the panels. Weather inputs are the **archived forecasts of the GFS weather model** (Open-Meteo "Previous Runs"): what was really published before the forecast time, not the weather that happened.
 
 ![Timeline](docs/img/diagram_timeline.png)
 *Forecast issue times and what each forecast may use.*
@@ -35,9 +36,9 @@ A wrong forecast costs money: if you promise more than you deliver you pay for t
 ## 2. Main findings
 
 1. **Physics plus machine learning wins.** A physical model of the plant (pvlib) whose remaining error is learned by LightGBM forecasts tomorrow's hourly output with an error of **14.8% of plant capacity on a full held-out year (2025)**. That is 28% better than the "smart persistence" baseline and 11% better than the physics model alone.
-2. **Most of the remaining error is the weather input, not the model.** About 80% of the squared error sits in the irradiance coming from the weather forecast; with perfect weather the ML adds almost nothing over physics. ML mostly corrects the systematic bias of the weather forecast.
+2. **Most of the remaining error is the weather input, not the model.** About 80% of the squared error sits in the irradiance input; when the forecast is replaced by reanalysis weather (a model reconstruction of what happened), the ML adds almost nothing over physics. ML mostly corrects the systematic bias of the weather forecast.
 3. **For 1–6 hours ahead, a fresher weather forecast matters most.** Error drops by 28% at 1 h and 10% at 6 h against the day-ahead model. Recent plant measurements help only in the first ~3 hours.
-4. **Deep learning (LSTM, Transformer) did not beat it** on 20 months of data. They overfit and lose to the hybrid; training longer made it worse.
+4. **Deep learning (LSTM, Transformer) did not beat it** in development on 2024, with only 4–10 months per training window. They overfit and lose to the hybrid; training longer made it worse.
 5. **Uncertainty forecasts have real money value, but the bands are too narrow.** When a shortfall costs twice a surplus, bidding the right quantile cut imbalance cost by 9% (scenario prices, not market data). The nominal 80% band covered only 63% of hours (57% on the hold-out).
 6. **The plant changed at the end of 2025.** Output per unit of sunlight fell by 8–13% year over year, and all models over-forecast in November–December 2025. This is reported, not hidden.
 
@@ -54,7 +55,7 @@ A wrong forecast costs money: if you promise more than you deliver you pay for t
 | Physics (pvlib) | Compute sunlight on the tilted panels from the weather forecast, then module temperature, then DC and AC power with inverter limit. One scale factor is calibrated on the training data. |
 | ML (LightGBM, XGBoost) | Learn power directly from weather and sun-position features. |
 | **Hybrid (winner)** | Take the physics forecast, and let LightGBM learn only its *error* ("residual"). Physics provides the right shape and scale, ML fixes the habits of the weather forecast. |
-| Per-horizon intraday model | Same hybrid, but built on the newest weather run, with the latest measurements, one model per horizon (1…6 h). |
+| Per-horizon intraday model | Same hybrid, but built on a fresher weather run (issued 24 h before each target hour, against 48 h for day-ahead), with the latest measurements, one model per horizon (1…6 h). |
 | Quantile models | Instead of one number, predict the 5%…95% quantiles, so the forecast carries uncertainty. |
 | LSTM, Temporal Fusion Transformer | Neural networks on 48 h of history plus weather inputs, for comparison. |
 
@@ -67,7 +68,7 @@ A wrong forecast costs money: if you promise more than you deliver you pay for t
 
 Forecasting results are easy to inflate by accident. These rules were applied throughout:
 
-- **No look-ahead.** Every feature goes through one allow-list. For day-ahead only information available at 10:00 on the previous day is allowed. Tests deliberately corrupt all data after the forecast time and check that the forecast does not change (and a "mutation check" confirms that the test can actually fail). 147 automated tests.
+- **No look-ahead.** Every feature goes through one allow-list. For day-ahead only information available at 10:00 on the previous day is allowed. Tests deliberately corrupt all data after the forecast time and check that the forecast does not change (and a "mutation check" confirms that the test can actually fail). 150 automated tests.
 - **Walk-forward testing.** Models are trained on the past and tested on the following month, then retrained, moving through time. A 2-day gap (embargo) separates training from test data. No random shuffling.
 
 ![Walk-forward](docs/img/diagram_walkforward.png)
@@ -77,6 +78,7 @@ Forecasting results are easy to inflate by accident. These rules were applied th
 - **Fixed hyper-parameters.** Not tuned on the test folds, so the development result is not inflated. The list of runs per stage was fixed before looking at results; later additions are marked "after results".
 - **Hold-out year.** 2025 was kept aside during development. It has since been used (once for the day-ahead winners, once, frozen, for the intraday and quantile winners), so it is **no longer independent**: new experiments are judged on 2024 only.
 - **Reproducibility.** Each experiment is a YAML file; every run is logged to `results/experiments.csv` with git commit, config hash and a "dirty tree" flag; touching the hold-out is refused on a dirty tree.
+- **One flagged hold-out run.** The registry marks the 2025 run of `quantile_lgbm_residual` (`20261113T020823`, commit `8e519da`) as dirty. The git state was then read when a run finished, and the viewer app and a report script were being added at that time (committed seconds later, with no change to model code or configs). The state is now read when a run starts; the row is left as recorded.
 
 ## 5. How to read the metrics
 
@@ -110,7 +112,7 @@ What the comparison says:
 
 - **Calibrating the physics to the plant** brings the biggest single gain (+0.075 [0.060; 0.092] over the uncalibrated chain).
 - **The hybrid adds a smaller, real step** over physics: +0.033 [+0.006; +0.062] in 2024 (borderline; 8 comparisons were made) and +0.108 [+0.087; +0.130] on the hold-out, so it was not a fluke.
-- **Where the error comes from.** With perfect (observed) weather the hybrid's error falls to 0.110 and its advantage over physics disappears (+0.020, interval includes 0). A diagnostic run that uses the plant's own irradiance sensor reaches 0.055. In squared-error terms: ~30% is the error of the GFS forecast, about half is the gap between reanalysis irradiance and what the plant sensor sees, ~20% is plant-model error.
+- **Where the error comes from.** With reanalysis weather in place of the forecast (an "oracle" run) the hybrid's error falls to 0.110 and its advantage over physics disappears (+0.020, interval includes 0). A diagnostic run that uses the plant's own irradiance sensor reaches 0.055. In squared-error terms: ~30% is the error of the GFS forecast, about half is the gap between reanalysis irradiance and what the plant sensor sees, ~20% is plant-model error.
 - **Training strategy.** Training windows of 2–6 months versus an ever-growing window, and monthly versus one-off training, are statistically indistinguishable, so the simplest (growing window, monthly retraining) stays.
 - **By sky.** On clear days the hybrid is clearly better than physics; on overcast days the gain is small or negative.
 
@@ -121,7 +123,7 @@ What the comparison says:
 
 ### 6.2 Intraday, 1–6 hours ahead
 
-A separate hybrid model per horizon, built on the newest weather run, plus plant measurements that are known one hour after each hour ends.
+A separate hybrid model per horizon, built on a weather run issued 24 h before each target hour, plus plant measurements that are known one hour after each hour ends.
 
 | Horizon, h | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
@@ -154,7 +156,7 @@ Meaning: with symmetric prices a better median does not save money; with asymmet
 
 ### 6.4 Deep learning
 
-LSTM and TFT (darts, CPU, fixed hyper-parameters) lose to the hybrid: skill against it −0.057 [−0.105; −0.018] and −0.103 [−0.153; −0.066]. The TFT's quantiles are also worse than LightGBM's (−0.124 [−0.187; −0.069]). Training four times longer made the LSTM worse (0.147): this is overfitting. With 5–8 thousand training hours, networks have too little data to learn what physics already knows.
+LSTM and TFT (darts, CPU, fixed hyper-parameters) lose to the hybrid: skill against it −0.057 [−0.105; −0.018] and −0.103 [−0.153; −0.066]. The TFT's quantiles are also worse than LightGBM's (−0.124 [−0.187; −0.069]). Training four times longer made the LSTM worse (0.147): this is overfitting. With 3–7 thousand training hours (about half of them daytime), networks have too little data to learn what physics already knows.
 
 ## 7. What did not work
 
@@ -172,9 +174,9 @@ Reported on purpose; these are results too.
 ## 8. Limitations
 
 1. **Station drift at the end of 2025.** Output per unit of measured irradiance fell about 8–13% year over year at the same sky type, and all models over-forecast (hybrid bias +0.11 / +0.14 of capacity in November / December 2025). December 2025 was also much cloudier than December 2024, which every model handles worst; in December smart persistence beat all models. Soiling, degradation, sensor drift or unmodelled losses cannot be told apart with the available data. Hold-out numbers include this period.
-2. **Wide intervals.** About 200 independent days per period. A borderline lower bound (for example +0.006 for hybrid versus physics in 2024) remains borderline.
+2. **Wide intervals.** About 210 test days in 2024 and 365 in 2025. A borderline lower bound (for example +0.006 for hybrid versus physics in 2024) remains borderline.
 3. **Fixed hyper-parameters** by design. Tuning, especially for the networks, could help somewhat.
-4. **One plant, 20 months.** Conclusions about deep learning and window length are specific to this data volume.
+4. **One plant, 23 months.** Development used only the 11 months of 2024, so conclusions about deep learning and window length are specific to this data volume.
 5. **Hold-out no longer independent** (see section 4).
 6. **Imbalance prices are scenarios**, not market data.
 7. **Capacity (708 kW) is an estimate** (observed maximum); absolute nRMSE shifts slightly with it, comparisons do not.
@@ -200,7 +202,7 @@ These are expectations drawn from the error breakdown above, **not tested result
 | Machine learning | LightGBM, XGBoost, scikit-learn |
 | Deep learning | darts, PyTorch (CPU), PyTorch Lightning |
 | Evaluation | own walk-forward splitter, day-block bootstrap, pinball / imbalance cost, matplotlib |
-| Engineering | YAML experiments, experiment registry in CSV, pytest (147 tests incl. leakage tests), ruff, git |
+| Engineering | YAML experiments, experiment registry in CSV, pytest (150 tests incl. leakage tests), ruff, git |
 | Reporting | Streamlit, Plotly |
 
 LightGBM settings: 15 leaves, at least 50 samples per leaf, learning rate 0.03, feature and bagging fraction 0.8, number of trees set by early stopping on the last 30 days of the training window (with a gap), then refit on all of it.
@@ -219,7 +221,7 @@ Hosted: https://pv-forecast-arena-ddg9bmsxem37hkcw29ye3w.streamlit.app/
 | | |
 |---|---|
 | ![Day-ahead skill with intervals](docs/img/app_dayahead.png) | ![Intraday error by horizon and hour](docs/img/app_intraday.png) |
-| Day-ahead skill with 90% intervals: the top models overlap, so the simpler one is chosen | Intraday error by horizon and hour of day |
+| Day-ahead skill with 90% intervals: the choice is made on paired differences between models, not on whether these bars overlap | Intraday error by horizon and hour of day |
 | ![Imbalance cost](docs/img/app_cost.png) | ![Calibration of the quantile bands](docs/img/app_calibration.png) |
 | Imbalance cost where shortfall is expensive | Calibration: the bands under-cover |
 | ![Hold-out 2025](docs/img/app_holdout.png) | |
@@ -254,6 +256,13 @@ src/pv_forecast_arena/
     evaluation/ splits, metrics, bootstrap skill, quantile and cost scoring, registry
 tests/          unit tests and leakage tests (corrupt the future, the forecast must not move)
 ```
+
+## 12. Data sources and licences
+
+- **Plant measurements:** Deline, C., Perry, K., Deceglie, M., Muller, M., Sekulic, W., Jordan, D. (2021). *Photovoltaic Data Acquisition (PVDAQ) Public Datasets.* NREL / Open Energy Data Initiative. [doi:10.25984/1846021](https://doi.org/10.25984/1846021), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). System 2107.
+- **Weather:** [Weather data by Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://open-meteo.com/en/licence). Forecasts are based on NOAA NCEP GFS ([terms](https://www.weather.gov/disclaimer)); the reanalysis used in oracle runs includes Copernicus Climate Change Service sources (see the [Open-Meteo licence page](https://open-meteo.com/en/licence)). The free API is for [non-commercial use](https://open-meteo.com/en/terms).
+- **Changes made:** both sources were quality-flagged and aggregated or aligned to hourly UTC steps; the figures and tables here are derived from them.
+- The [MIT licence](LICENSE) of this repository covers the code, not the data.
 
 ## Author
 

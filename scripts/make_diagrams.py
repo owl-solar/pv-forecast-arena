@@ -237,7 +237,7 @@ def timeline() -> None:
     ax.text(
         0,
         2.0,
-        "Allowed: the newest GFS run (published before issue), plant measurements up to t-1 (known 1 h late).",
+        "Allowed: GFS run issued 24 h before each target hour, plant measurements up to t-1 (known 1 h late).",
         fontsize=8.2,
         color=MUTED,
     )
@@ -276,14 +276,14 @@ def budget() -> None:
     ax.text(
         0,
         5,
-        "nRMSE:  0.128 (GFS forecast)  ->  0.108 (observed weather)  ->  0.055 (plant's own irradiance sensor)",
+        "nRMSE:  0.128 (GFS forecast)  ->  0.108 (reanalysis weather)  ->  0.055 (plant's own irradiance sensor)",
         fontsize=8.5,
         color=MUTED,
     )
     ax.text(
         0,
         1.5,
-        "About 80% of the error is in the irradiance input, so better weather input is the main lever.",
+        "About 80% of the squared error is in the irradiance input, so better weather input is the main lever.",
         fontsize=8.5,
         color=INK,
     )
