@@ -1,0 +1,20 @@
+# Look of the results viewer, matched to owlreset.com (dark only). Extra CSS: app/style.css.
+[theme]
+base = "dark"
+primaryColor = "#a3304f"
+backgroundColor = "#111920"
+secondaryBackgroundColor = "#1a232c"
+textColor = "#e4ebf1"
+linkColor = "#e3a1b3"
+borderColor = "#27333e"
+dataframeHeaderBackgroundColor = "#1a232c"
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "0.4rem"
+font = "'Instrument Sans':https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap, sans-serif"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap, monospace"
+headingFontWeights = 600
+chartCategoricalColors = ["#e3a1b3", "#6cc0cf", "#aeb9c4", "#c9546f", "#2b93a8", "#d9b36c", "#9d93d6", "#7fb685"]
+
+[theme.sidebar]
+backgroundColor = "#151f28"

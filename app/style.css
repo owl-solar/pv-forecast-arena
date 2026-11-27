@@ -1,0 +1,43 @@
+/* What .streamlit/config.toml cannot express. Colours repeat the theme there. */
+
+.kicker {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.8rem;
+  color: #e3a1b3;
+}
+
+h1.hero {
+  font-size: clamp(2.2rem, 5vw, 3.5rem);
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  padding: 0.25rem 0 0;
+}
+
+h1.hero span {
+  color: #e3a1b3;
+}
+
+[role="tab"][aria-selected="true"],
+[role="tab"][aria-selected="true"] p {
+  color: #e3a1b3;
+}
+
+[data-testid="stMetric"] {
+  background: #1a232c;
+  border: 1px solid #27333e;
+  border-radius: 0.6rem;
+  padding: 0.9rem 1.1rem;
+}
+
+[data-testid="stMetricLabel"] {
+  font-family: "JetBrains Mono", monospace;
+  color: #9aa6b2;
+}
+
+/* Figures and diagrams are drawn on white: frame them as cards on the dark page. */
+[data-testid="stImage"] img {
+  background: #ffffff;
+  border-radius: 0.6rem;
+  padding: 0.6rem;
+}

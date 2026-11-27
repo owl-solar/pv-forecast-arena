@@ -275,14 +275,14 @@ def day_chart(day: pd.DataFrame) -> go.Figure:
         y=day["p10_kw"],
         name=T["band"],
         fill="tonexty",
-        fillcolor="rgba(47,126,216,0.2)",
+        fillcolor="rgba(108,192,207,0.18)",
         **edge,
     )
     for column, name, line in (
-        ("p50_kw", "median", {"color": "#2f7ed8", "width": 1, "dash": "dot"}),
-        ("physics_kw", "physics", {"color": "#f2a516", "width": 2}),
-        ("hybrid_kw", "hybrid", {"color": "#2f7ed8", "width": 2}),
-        ("actual_kw", "actual", {"color": "#e45756", "width": 3}),
+        ("p50_kw", "median", {"color": "#6cc0cf", "width": 1, "dash": "dot"}),
+        ("physics_kw", "physics", {"color": "#aeb9c4", "width": 2, "dash": "dash"}),
+        ("hybrid_kw", "hybrid", {"color": "#6cc0cf", "width": 2}),
+        ("actual_kw", "actual", {"color": "#e3a1b3", "width": 3}),
     ):
         fig.add_scatter(x=x, y=day[column], name=T[name], mode="lines", line=line)
     fig.update_layout(
@@ -331,7 +331,11 @@ def skill_bars(df: pd.DataFrame, label: str, lo: str, hi: str, value: str) -> No
     st.plotly_chart(fig, width="stretch")
 
 
-st.title("PV Forecast Arena")
+st.html(ROOT / "app" / "style.css")
+st.html(
+    '<div class="kicker">// solar forecasting benchmark · day-ahead + intraday</div>'
+    '<h1 class="hero">PV Forecast Arena<span>.</span></h1>'
+)
 st.caption(T["caption"])
 st.caption(SOURCES)
 variant = st.sidebar.radio(T["hours"], ["all", "clean"], help=T["hours_help"])
