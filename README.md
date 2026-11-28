@@ -70,7 +70,7 @@ A wrong forecast costs money: if you promise more than you deliver you pay for t
 
 Forecasting results are easy to inflate by accident. These rules were applied throughout:
 
-- **No look-ahead.** Every feature goes through one allow-list. For day-ahead only information available at 10:00 on the previous day is allowed. Tests deliberately corrupt all data after the forecast time and check that the forecast does not change (and a "mutation check" confirms that the test can actually fail). 150 automated tests.
+- **No look-ahead.** Every feature goes through one allow-list. For day-ahead only information available at 10:00 on the previous day is allowed. Tests deliberately corrupt all data after the forecast time and check that the forecast does not change (and a "mutation check" confirms that the test can actually fail). 158 automated tests.
 - **Walk-forward testing.** Models are trained on the past and tested on the following month, then retrained, moving through time. A 2-day gap (embargo) separates training from test data. No random shuffling.
 
 ![Walk-forward](docs/img/diagram_walkforward.png)
