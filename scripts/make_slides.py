@@ -148,7 +148,9 @@ def render(number: int, title: str, bullets: list[str], footnote: str) -> Image.
             y += 48
         y += 24
     draw.text((MARGIN, 640), footnote, font=font(22), fill=MUTED)
-    draw.text((SIZE[0] - MARGIN, 640), f"{number} / {len(SLIDES)}", font=font(22), fill=MUTED, anchor="ra")
+    draw.text(
+        (SIZE[0] - MARGIN, 640), f"{number} / {len(SLIDES)}", font=font(22), fill=MUTED, anchor="ra"
+    )
     draw.rectangle([0, SIZE[1] - 8, SIZE[0], SIZE[1]], fill=LINE)
     draw.rectangle([0, SIZE[1] - 8, SIZE[0] * number // len(SLIDES), SIZE[1]], fill=ACCENT)
     return image
