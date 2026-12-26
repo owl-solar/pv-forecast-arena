@@ -78,6 +78,13 @@ under identical, leak-free conditions on one real plant (23 months of data).
    scenario analysis), but the bands are too narrow (nominal 80% covers 63%).
 6. **The plant drifted at the end of 2025** (output per unit of sunlight -8..13%): all models
    over-forecast in Nov-Dec 2025.
+
+**For plant owners and traders.** The same method can audit the forecast you already have: its
+accuracy against a simple baseline, whether physics + ML does better on your plant, and what the
+error costs. It needs your measured power, plant parameters, past forecasts and, for a cost in
+money, your prices. This is not a self-service upload: the code is set up for one public plant.
+Paid work also needs weather data licensed for commercial use (the free Open-Meteo API used here
+is non-commercial).
     """,
     "diagrams": "How it works",
     "day_title": "Day-ahead forecast against the measured power",

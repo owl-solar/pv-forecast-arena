@@ -6,6 +6,9 @@
 
 **Live results viewer:** https://pv-forecast-arena-ddg9bmsxem37hkcw29ye3w.streamlit.app/ (free hosting; it sleeps without visitors and wakes up in about half a minute).
 
+![Project overview in nine slides](docs/img/overview.gif)
+*The project in nine slides (about a minute, loops).*
+
 ## Contents
 
 1. [The problem in plain words](#1-the-problem-in-plain-words)
@@ -43,6 +46,16 @@ A wrong forecast costs money: if you promise more than you deliver you pay for t
 4. **Deep learning (LSTM, Transformer) did not beat it** in development on 2024, with only 4–10 months per training window. They overfit and lose to the hybrid; training longer made it worse.
 5. **Uncertainty forecasts have real money value, but the bands are too narrow.** When a shortfall costs twice a surplus, bidding the right quantile cut imbalance cost by 9% (scenario prices, not market data). The nominal 80% band covered only 63% of hours (57% on the hold-out).
 6. **The plant changed at the end of 2025.** Output per unit of sunlight fell by 8–13% year over year, and all models over-forecast in November–December 2025. This is reported, not hidden.
+
+### For plant owners and traders
+
+The same method can be used to audit the forecast you already have: how accurate it is against a simple baseline, whether a physics + ML model does better on your plant, and what the error costs in imbalance.
+
+- **What it needs:** measured AC power with timestamps and time zone (15-minute or hourly), plant location, capacity, tilt and azimuth, your past forecasts with their issue times, and for a cost in money your imbalance and day-ahead prices.
+- **What exists today:** the code is set up for one public plant. There is no self-service upload; another plant means adapting the data loader and re-running the tests. Results here do not guarantee the same numbers elsewhere.
+- **Weather licence:** this project uses the free Open-Meteo API, which is for non-commercial use only. Paid work needs a commercial plan or another weather source licensed for it.
+
+Questions: open an issue in this repository.
 
 ## 3. How it works
 
